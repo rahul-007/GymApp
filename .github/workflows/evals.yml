@@ -1,0 +1,36 @@
+name: evals
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Offline suite only; --live needs Postgres with content loaded and GROQ_API_KEY.
+      - run: python -m evals.run
+        working-directory: backend
+
+  unit:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql+psycopg://x:x@localhost/x
+      SECRET_KEY: ci-only-secret-key-ci-only-secret-key
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q tests
+        working-directory: backend
+      - run: python -m pytest -q tests
+        working-directory: frontend
+        env:
+          PYTHONPATH: .
